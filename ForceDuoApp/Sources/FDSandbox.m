@@ -7,7 +7,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-static NSString *const kDefaultGroup = @"group.com.34306.forceDuo";
+static NSString *const kDefaultGroup = @"group.com.34306.forceLandscape";
 static NSMutableString *gDiag;
 NSString *FDLastGrantDiagnostic(void) { return [(gDiag ? [gDiag copy] : @"") stringByAppendingString:FDHotdogDiagnostic()]; }
 
@@ -78,7 +78,7 @@ NSString *FDResolvedAppGroup(void) {
         NSArray<NSString *> *entitled = FDEntitledAppGroups();
         // Prefer our own group (possibly renamed by the signer), then anything else entitled.
         for (NSString *g in entitled)
-            if ([g rangeOfString:@"forceDuo" options:NSCaseInsensitiveSearch].location != NSNotFound) [ordered addObject:g];
+            if ([g rangeOfString:@"forcelandscape" options:NSCaseInsensitiveSearch].location != NSNotFound) [ordered addObject:g];
         for (NSString *g in entitled) if (![ordered containsObject:g]) [ordered addObject:g];
         if (![ordered containsObject:kDefaultGroup]) [ordered addObject:kDefaultGroup];
         NSFileManager *files = NSFileManager.defaultManager;

@@ -6,17 +6,17 @@ static NSString *const kService = @"ForceLandscape.signing";
 static NSString *const kAccountCert = @"certificate";   // JSON: p12 (base64) + password
 static NSString *const kAccountProfile = @"profile";    // raw .mobileprovision bytes
 
-// The SecCodeSigner API is exported by Security.framework on iOS but not declared in the
-// public iOS headers; resolve it at runtime like the rest of this app resolves private APIs.
-// Signatures follow Security.framework's SecCodeSigner.h; verify against the SDK on device.
-// SecStaticCodeRef / SecCodeSignerRef / SecCSFlags / SecCodeSignerOptions come from Security.h.
+// The SecCodeSigner API is exported by Security.framework on iOS but its types are not
+// declared in the public iOS SDK headers, so private opaque names are used here to avoid any
+// clash with Security.h. Signatures follow Security.framework's SecCodeSigner.h.
+// SecStaticCodeRef / SecCSFlags / SecIdentityRef are public (SecStaticCode.h / SecCode.h).
+typedef struct __FDCodeSigner *FDCodeSignerRef;
 
 static OSStatus (*p_SecStaticCodeCreateWithPath)(CFURLRef, SecCSFlags, SecStaticCodeRef *) = NULL;
 static OSStatus (*p_SecStaticCodeCheckValidity)(SecStaticCodeRef, SecCSFlags, void *) = NULL;
-static OSStatus (*p_SecCodeSignerCreate)(SecStaticCodeRef, SecCodeSignerOptions, SecCodeSignerRef *) = NULL;
-static OSStatus (*p_SecCodeSignerSetIdentity)(SecCodeSignerRef, SecIdentityRef) = NULL;
-static OSStatus (*p_SecCodeSignerSign)(SecCodeSignerRef, CFErrorRef *) = NULL;
-static CFTypeRef (*p_SecCodeCopySigningInformation)(SecStaticCodeRef, SecCSFlags, CFDictionaryRef *) = NULL;
+static OSStatus (*p_SecCodeSignerCreate)(SecStaticCodeRef, uint32_t, FDCodeSignerRef *) = NULL;
+static OSStatus (*p_SecCodeSignerSetIdentity)(FDCodeSignerRef, SecIdentityRef) = NULL;
+static OSStatus (*p_SecCodeSignerSign)(FDCodeSignerRef, CFErrorRef *) = NULL;
 
 static BOOL loadSignerAPI(void) {
     static BOOL loaded = NO;
@@ -30,7 +30,6 @@ static BOOL loadSignerAPI(void) {
         p_SecCodeSignerCreate = (void *)dlsym(sec, "SecCodeSignerCreate");
         p_SecCodeSignerSetIdentity = (void *)dlsym(sec, "SecCodeSignerSetIdentity");
         p_SecCodeSignerSign = (void *)dlsym(sec, "SecCodeSignerSign");
-        p_SecCodeCopySigningInformation = (void *)dlsym(sec, "SecCodeCopySigningInformation");
         loaded = ok = p_SecStaticCodeCreateWithPath && p_SecStaticCodeCheckValidity;
     });
     (void)loaded;
@@ -186,7 +185,7 @@ static NSArray<NSString *> *machoPathsInApp(NSString *appPath) {
                 [NSString stringWithFormat:NSLocalizedString(@"Could not open %@ for signing.", nil), binary.lastPathComponent]}];
             return nil;
         }
-        SecCodeSignerRef signer = NULL;
+        FDCodeSignerRef signer = NULL;
         OSStatus status = p_SecCodeSignerCreate(code, 0, &signer);
         if (status == errSecSuccess) status = p_SecCodeSignerSetIdentity(signer, identity);
         if (status == errSecSuccess) status = p_SecCodeSignerSign(signer, NULL);

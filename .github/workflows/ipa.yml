@@ -1,0 +1,27 @@
+name: IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ForceDuoApp/**", ".github/workflows/ipa.yml"]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd ForceDuoApp && xcodegen generate
+      # Unsigned IPA: a sideloading tool (Sideloadly/AltStore/SideStore) signs it with
+      # your own certificate on install. Fully signing in CI would need cert secrets.
+      - run: cd ForceDuoApp && xcodebuild -project ForceLandscape.xcodeproj -scheme ForceLandscape -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        run: |
+          cd ForceDuoApp/build/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          cp -R ForceLandscape.app Payload/
+          zip -r "$GITHUB_WORKSPACE/ForceLandscape-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ForceLandscape-unsigned.ipa
+          path: ForceLandscape-unsigned.ipa

@@ -239,7 +239,8 @@ final class LandscapeCatalog {
             record.containerUUID = app.container
             record.bundleName = app.bundleName
             do {
-                if let summary = try FDPatch.shared.setLandscapePatched(wanted, for: record) {
+                let summary: String? = try FDPatch.shared.setLandscapePatched(wanted, for: record)
+                if let summary {
                     lines.append(summary)
                     if wanted { patched.insert(app.id) } else { patched.remove(app.id) }
                 }

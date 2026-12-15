@@ -378,12 +378,15 @@ struct SettingsView: View {
         guard let p12URL, let profileURL else { return }
         let p12 = try? Data(contentsOf: p12URL)
         let profile = try? Data(contentsOf: profileURL)
-        var error: NSError?
-        if FDSigner.storeCertificateData(p12 ?? Data(), password: password, profileData: profile ?? Data(), error: &error) {
-            message = "Certificate stored in the keychain."
-            password = ""
-        } else {
-            message = error?.localizedDescription ?? "Could not store the certificate."
+        do {
+            if try FDSigner.storeCertificateData(p12 ?? Data(), password: password, profileData: profile ?? Data()) {
+                message = "Certificate stored in the keychain."
+                password = ""
+            } else {
+                message = "Could not store the certificate."
+            }
+        } catch {
+            message = error.localizedDescription
         }
     }
 }

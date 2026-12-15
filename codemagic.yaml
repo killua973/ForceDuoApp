@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     working_directory: ForceDuoApp
     environment:
-      xcode: latest_stable   # must be Xcode 26+: Liquid Glass (glassEffect) and IPHONEOS_DEPLOYMENT_TARGET=26.0 need the iOS 26 SDK
+      xcode: latest   # must resolve to Xcode 26+: Liquid Glass (glassEffect) and IPHONEOS_DEPLOYMENT_TARGET=26.0 need the iOS 26 SDK; pin e.g. "26.0" if latest is older
     scripts:
       - name: Install xcodegen and generate the Xcode project
         script: brew install xcodegen && xcodegen generate

@@ -9,11 +9,7 @@ static NSString *const kAccountProfile = @"profile";    // raw .mobileprovision 
 // The SecCodeSigner API is exported by Security.framework on iOS but not declared in the
 // public iOS headers; resolve it at runtime like the rest of this app resolves private APIs.
 // Signatures follow Security.framework's SecCodeSigner.h; verify against the SDK on device.
-typedef struct __SecStaticCode *SecStaticCodeRef;
-typedef struct __SecCodeSigner *SecCodeSignerRef;
-typedef uint32_t SecCSFlags;
-typedef uint32_t SecCodeSignerOptions;
-#define kSecCSDefaultFlags 0
+// SecStaticCodeRef / SecCodeSignerRef / SecCSFlags / SecCodeSignerOptions come from Security.h.
 
 static OSStatus (*p_SecStaticCodeCreateWithPath)(CFURLRef, SecCSFlags, SecStaticCodeRef *) = NULL;
 static OSStatus (*p_SecStaticCodeCheckValidity)(SecStaticCodeRef, SecCSFlags, void *) = NULL;

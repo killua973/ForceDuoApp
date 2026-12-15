@@ -86,7 +86,7 @@ enum IconStore {
     }
 }
 
-extension AppCatalog {
+extension LandscapeCatalog {
     func loadIcons() async {
         let ids = apps.map(\.id).filter { icons[$0] == nil }
         for id in ids {

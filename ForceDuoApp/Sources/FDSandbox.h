@@ -4,7 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// The App Group this build was actually signed with.
 /// Sideloadly / AltStore / SideStore rewrite group IDs (for example
-/// `group.com.34306.forceDuo.<TEAMID>`), so the ID is read from the
+/// `group.com.34306.forceLandscape.<TEAMID>`), so the ID is read from the
 /// process's own `com.apple.security.application-groups` entitlement
 /// instead of being hardcoded. Returns nil when no usable group is present.
 NSString *_Nullable FDResolvedAppGroup(void);

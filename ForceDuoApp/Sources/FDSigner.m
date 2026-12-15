@@ -6,15 +6,16 @@ static NSString *const kService = @"ForceLandscape.signing";
 static NSString *const kAccountCert = @"certificate";   // JSON: p12 (base64) + password
 static NSString *const kAccountProfile = @"profile";    // raw .mobileprovision bytes
 
-// The SecCodeSigner API is exported by Security.framework on iOS but its types are not
-// declared in the public iOS SDK headers, so private opaque names are used here to avoid any
-// clash with Security.h. Signatures follow Security.framework's SecCodeSigner.h.
-// SecStaticCodeRef / SecCSFlags / SecIdentityRef are public (SecStaticCode.h / SecCode.h).
+// The code-signing APIs are exported by Security.framework on iOS but their types/constants
+// (SecStaticCodeRef, SecCSFlags, kSecCSDefaultFlags, SecCodeSignerRef, …) are not all declared
+// in the public iOS SDK headers, so private opaque names are used here to avoid any clash.
+// Signatures follow Security.framework's SecStaticCode.h / SecCodeSigner.h.
+typedef struct __FDStaticCode *FDStaticCodeRef;
 typedef struct __FDCodeSigner *FDCodeSignerRef;
 
-static OSStatus (*p_SecStaticCodeCreateWithPath)(CFURLRef, SecCSFlags, SecStaticCodeRef *) = NULL;
-static OSStatus (*p_SecStaticCodeCheckValidity)(SecStaticCodeRef, SecCSFlags, void *) = NULL;
-static OSStatus (*p_SecCodeSignerCreate)(SecStaticCodeRef, uint32_t, FDCodeSignerRef *) = NULL;
+static OSStatus (*p_SecStaticCodeCreateWithPath)(CFURLRef, uint32_t, FDStaticCodeRef *) = NULL;
+static OSStatus (*p_SecStaticCodeCheckValidity)(FDStaticCodeRef, uint32_t, void *) = NULL;
+static OSStatus (*p_SecCodeSignerCreate)(FDStaticCodeRef, uint32_t, FDCodeSignerRef *) = NULL;
 static OSStatus (*p_SecCodeSignerSetIdentity)(FDCodeSignerRef, SecIdentityRef) = NULL;
 static OSStatus (*p_SecCodeSignerSign)(FDCodeSignerRef, CFErrorRef *) = NULL;
 
@@ -135,10 +136,10 @@ static BOOL keychainWrite(NSString *account, NSData *data) {
 + (BOOL)needsResignAtAppPath:(NSString *)appPath {
     if (!loadSignerAPI()) return NO;
     NSString *binary = [appPath stringByAppendingPathComponent:appPath.lastPathComponent.stringByDeletingPathExtension];
-    SecStaticCodeRef code = NULL;
-    if (p_SecStaticCodeCreateWithPath((__bridge CFURLRef)[NSURL fileURLWithPath:binary], kSecCSDefaultFlags, &code) != errSecSuccess || !code)
+    FDStaticCodeRef code = NULL;
+    if (p_SecStaticCodeCreateWithPath((__bridge CFURLRef)[NSURL fileURLWithPath:binary], 0, &code) != errSecSuccess || !code)
         return NO;
-    OSStatus status = p_SecStaticCodeCheckValidity(code, kSecCSDefaultFlags, NULL);
+    OSStatus status = p_SecStaticCodeCheckValidity(code, 0, NULL);
     CFRelease(code);
     return status != errSecSuccess;
 }
@@ -179,8 +180,8 @@ static NSArray<NSString *> *machoPathsInApp(NSString *appPath) {
     NSMutableArray *signed = [NSMutableArray array];
     for (NSString *binary in machoPathsInApp(appPath)) {
         if (![NSFileManager.defaultManager fileExistsAtPath:binary]) continue;
-        SecStaticCodeRef code = NULL;
-        if (p_SecStaticCodeCreateWithPath((__bridge CFURLRef)[NSURL fileURLWithPath:binary], kSecCSDefaultFlags, &code) != errSecSuccess || !code) {
+        FDStaticCodeRef code = NULL;
+        if (p_SecStaticCodeCreateWithPath((__bridge CFURLRef)[NSURL fileURLWithPath:binary], 0, &code) != errSecSuccess || !code) {
             if (error) *error = [NSError errorWithDomain:@"ForceLandscape" code:13 userInfo:@{NSLocalizedDescriptionKey:
                 [NSString stringWithFormat:NSLocalizedString(@"Could not open %@ for signing.", nil), binary.lastPathComponent]}];
             return nil;

@@ -94,8 +94,7 @@ static BOOL keychainWrite(NSString *account, NSData *data) {
     if (!identity) return nil;
     SecCertificateRef cert = NULL;
     if (SecIdentityCopyCertificate(identity, &cert) != errSecSuccess || !cert) return nil;
-    CFStringRef summary = NULL;
-    SecCertificateCopySubjectSummary(cert, &summary);
+    CFStringRef summary = SecCertificateCopySubjectSummary(cert);
     NSString *name = CFBridgingRelease(summary);
     CFRelease(cert);
     return name;

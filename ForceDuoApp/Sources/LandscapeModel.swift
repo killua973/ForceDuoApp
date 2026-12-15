@@ -180,7 +180,8 @@ final class LandscapeCatalog {
         defer { loading = false }
         let result: Result<[InstalledApp], Error> = await Task.detached {
             do {
-                return .success(try FDEngine.shared.loadApps()
+                let records = try FDEngine.shared.loadApps() ?? []
+                return .success(records
                     .filter { !($0.signer.isEmpty && $0.bundleID.hasPrefix("com.apple.")) }
                     .map(InstalledApp.init))
             } catch {

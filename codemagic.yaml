@@ -1,0 +1,25 @@
+workflows:
+  ipa-unsigned:
+    name: ForceLandscape unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: ForceDuoApp
+    environment:
+      xcode: latest_stable   # must be Xcode 26+: Liquid Glass (glassEffect) and IPHONEOS_DEPLOYMENT_TARGET=26.0 need the iOS 26 SDK
+    scripts:
+      - name: Install xcodegen and generate the Xcode project
+        script: brew install xcodegen && xcodegen generate
+      - name: Build unsigned app
+        script: >
+          xcodebuild -project ForceLandscape.xcodeproj -scheme ForceLandscape
+          -configuration Release -destination 'generic/platform=iOS'
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Package IPA
+        script: |
+          cd build/Build/Products/Release-iphoneos
+          mkdir -p Payload
+          cp -R ForceLandscape.app Payload/
+          mkdir -p "$CM_ARTIFACT_LINKS_DIR"
+          zip -r "$CM_ARTIFACT_LINKS_DIR/ForceLandscape-unsigned.ipa" Payload
+    artifacts:
+      - ForceLandscape-unsigned.ipa

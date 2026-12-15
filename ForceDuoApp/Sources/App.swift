@@ -379,12 +379,9 @@ struct SettingsView: View {
         let p12 = try? Data(contentsOf: p12URL)
         let profile = try? Data(contentsOf: profileURL)
         do {
-            if try FDSigner.storeCertificateData(p12 ?? Data(), password: password, profileData: profile ?? Data()) {
-                message = "Certificate stored in the keychain."
-                password = ""
-            } else {
-                message = "Could not store the certificate."
-            }
+            try FDSigner.storeCertificateData(p12 ?? Data(), password: password, profileData: profile ?? Data())
+            message = "Certificate stored in the keychain."
+            password = ""
         } catch {
             message = error.localizedDescription
         }
